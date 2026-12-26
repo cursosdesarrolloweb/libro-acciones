@@ -9,6 +9,7 @@ use App\Mail\OrderPlacedMail;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Mail;
 
 class PlaceOrderAction
@@ -22,15 +23,7 @@ class PlaceOrderAction
     public function __invoke(
         User $user, array $items, array $shippingAddress,
     ): Order {
-        $products = Product::findOrFail(
-            array_column($items, 'product_id')
-        );
-
-        $unavailable = $products->firstWhere('is_available', false);
-
-        if ($unavailable) {
-            throw new ProductNotAvailableException($unavailable);
-        }
+        $products = $this->availableProducts($items);
 
         $order = $user->orders()->make([
             'total' => 0,
@@ -38,7 +31,36 @@ class PlaceOrderAction
         ]);
         $order->changeStatus(OrderStatus::Pending);
 
-        $total = 0;
+        $subtotal = $this->addItems($order, $items, $products);
+
+        $order->update([
+            'total' => $subtotal + $this->shippingCost($subtotal),
+        ]);
+
+        Mail::to($user)->send(new OrderPlacedMail($order));
+        GenerateInvoice::dispatch($order);
+
+        return $order;
+    }
+
+    private function availableProducts(array $items): Collection
+    {
+        $products = Product::findOrFail(
+            array_column($items, 'product_id')
+        );
+        $unavailable = $products->firstWhere('is_available', false);
+
+        if ($unavailable) {
+            throw new ProductNotAvailableException($unavailable);
+        }
+
+        return $products;
+    }
+
+    private function addItems(
+        Order $order, array $items, Collection $products,
+    ): int {
+        $subtotal = 0;
 
         foreach ($items as $item) {
             $product = $products->find($item['product_id']);
@@ -50,18 +72,14 @@ class PlaceOrderAction
                 'unit_price' => $product->price,
             ]);
 
-            $total += $product->price * $item['quantity'];
+            $subtotal += $product->price * $item['quantity'];
         }
 
-        if ($total < 5000) {
-            $total += 499;
-        }
+        return $subtotal;
+    }
 
-        $order->update(['total' => $total]);
-
-        Mail::to($user)->send(new OrderPlacedMail($order));
-        GenerateInvoice::dispatch($order);
-
-        return $order;
+    private function shippingCost(int $subtotal): int
+    {
+        return $subtotal < 5000 ? 499 : 0;
     }
 }
