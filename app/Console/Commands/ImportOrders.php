@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -21,25 +22,27 @@ class ImportOrders extends Command
         $file = fopen($this->argument('file'), 'r');
         $columns = fgetcsv($file, escape: '');
         $line = 1;
-        $failed = 0;
 
-        while ($values = fgetcsv($file, escape: '')) {
-            $line++;
+        try {
+            DB::transaction(function () use (
+                $file, $columns, &$line, $placeOrder,
+            ) {
+                while ($values = fgetcsv($file, escape: '')) {
+                    $line++;
+                    $row = array_combine($columns, $values);
+                    $this->importRow($row, $placeOrder);
+                }
+            });
+        } catch (Throwable $exception) {
+            report($exception);
+            $this->error("Fila {$line}: {$exception->getMessage()}");
 
-            try {
-                $row = array_combine($columns, $values);
-                $order = $this->importRow($row, $placeOrder);
-                $this->info("Fila {$line}: pedido {$order->id}.");
-            } catch (Throwable $exception) {
-                report($exception);
-                $this->error(
-                    "Fila {$line}: {$exception->getMessage()}"
-                );
-                $failed++;
-            }
+            return self::FAILURE;
         }
 
-        return $failed > 0 ? self::FAILURE : self::SUCCESS;
+        $this->info('Pedidos importados: '.($line - 1));
+
+        return self::SUCCESS;
     }
 
     private function importRow(
