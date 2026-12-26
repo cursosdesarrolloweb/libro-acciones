@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 
 class PlaceOrderAction
 {
@@ -24,6 +25,14 @@ class PlaceOrderAction
         $products = Product::findOrFail(
             array_column($items, 'product_id')
         );
+
+        $unavailable = $products->firstWhere('is_available', false);
+
+        if ($unavailable) {
+            throw new RuntimeException(
+                "El producto {$unavailable->name} no está disponible."
+            );
+        }
 
         $order = $user->orders()->make([
             'total' => 0,

@@ -7,10 +7,9 @@ use App\Actions\Orders\PlaceOrderAction;
 use App\Actions\Orders\RefundOrderAction;
 use App\Actions\Orders\ShipOrderAction;
 use App\Http\Requests\ShipOrderRequest;
+use App\Http\Requests\StoreOrderRequest;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -26,24 +25,12 @@ class OrderController extends Controller
     }
 
     public function store(
-        Request $request, PlaceOrderAction $placeOrder,
+        StoreOrderRequest $request, PlaceOrderAction $placeOrder,
     ): RedirectResponse {
-        $data = $request->validate([
-            'items' => 'required|array',
-            'items.*.product_id' => [
-                'required',
-                'integer',
-                Rule::exists('products', 'id')
-                    ->where('is_available', true),
-            ],
-            'items.*.quantity' => 'required|integer|min:1|max:100',
-            'shipping_address.street' => 'required|string|max:255',
-            'shipping_address.city' => 'required|string|max:255',
-            'shipping_address.zip' => 'required|string|max:10',
-        ]);
-
         $order = $placeOrder(
-            $request->user(), $data['items'], $data['shipping_address'],
+            $request->user(),
+            $request->validated('items'),
+            $request->validated('shipping_address'),
         );
 
         $request->session()->forget('cart');
