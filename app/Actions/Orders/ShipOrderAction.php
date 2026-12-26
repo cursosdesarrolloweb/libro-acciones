@@ -3,10 +3,10 @@
 namespace App\Actions\Orders;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\InvalidOrderStatusException;
 use App\Mail\OrderShippedMail;
 use App\Models\Order;
 use Illuminate\Support\Facades\Mail;
-use RuntimeException;
 
 class ShipOrderAction
 {
@@ -14,7 +14,7 @@ class ShipOrderAction
         Order $order, string $trackingNumber,
     ): void {
         if (! $order->canBeShipped()) {
-            throw new RuntimeException(
+            throw new InvalidOrderStatusException(
                 'Solo se puede enviar un pedido pagado.'
             );
         }

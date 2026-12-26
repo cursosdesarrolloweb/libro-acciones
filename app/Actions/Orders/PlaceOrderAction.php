@@ -3,13 +3,13 @@
 namespace App\Actions\Orders;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\ProductNotAvailableException;
 use App\Jobs\GenerateInvoice;
 use App\Mail\OrderPlacedMail;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
-use RuntimeException;
 
 class PlaceOrderAction
 {
@@ -29,9 +29,7 @@ class PlaceOrderAction
         $unavailable = $products->firstWhere('is_available', false);
 
         if ($unavailable) {
-            throw new RuntimeException(
-                "El producto {$unavailable->name} no está disponible."
-            );
+            throw new ProductNotAvailableException($unavailable);
         }
 
         $order = $user->orders()->make([

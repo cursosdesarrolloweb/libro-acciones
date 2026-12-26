@@ -28,7 +28,7 @@
         </form>
     @endif
 
-    @if (in_array($order->status, [OrderStatus::Pending, OrderStatus::Paid]))
+    @if ($order->canBeShipped())
         <form method="post" action="{{ route('orders.ship', $order) }}">
             @csrf
             <input name="tracking_number" placeholder="Número de seguimiento" required>

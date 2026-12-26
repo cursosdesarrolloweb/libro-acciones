@@ -6,6 +6,7 @@ use App\Actions\Orders\CancelOrderAction;
 use App\Actions\Orders\PlaceOrderAction;
 use App\Actions\Orders\RefundOrderAction;
 use App\Actions\Orders\ShipOrderAction;
+use App\Exceptions\ProductNotAvailableException;
 use App\Http\Requests\ShipOrderRequest;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Order;
@@ -27,11 +28,18 @@ class OrderController extends Controller
     public function store(
         StoreOrderRequest $request, PlaceOrderAction $placeOrder,
     ): RedirectResponse {
-        $order = $placeOrder(
-            $request->user(),
-            $request->validated('items'),
-            $request->validated('shipping_address'),
-        );
+        try {
+            $order = $placeOrder(
+                $request->user(),
+                $request->validated('items'),
+                $request->validated('shipping_address'),
+            );
+        } catch (ProductNotAvailableException $exception) {
+            return back()->withErrors([
+                'items' => "{$exception->product->name} ya no está "
+                    .'disponible. Quita el producto para continuar.',
+            ]);
+        }
 
         $request->session()->forget('cart');
 

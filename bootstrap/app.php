@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\InvalidOrderStatusException;
 use App\Http\Middleware\LoginFirstCustomer;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: LoginFirstCustomer::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(
+            fn (InvalidOrderStatusException $exception) => back()
+                ->withErrors($exception->getMessage())
+        );
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
