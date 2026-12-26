@@ -44,8 +44,10 @@ class PlaceOrderAction
             return $order;
         });
 
-        Mail::to($user)->queue(new OrderPlacedMail($order));
-        GenerateInvoice::dispatch($order);
+        Mail::to($user)->queue(
+            (new OrderPlacedMail($order))->afterCommit()
+        );
+        GenerateInvoice::dispatch($order)->afterCommit();
 
         return $order;
     }

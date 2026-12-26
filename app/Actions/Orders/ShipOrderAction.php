@@ -25,7 +25,8 @@ class ShipOrderAction
         ]);
         $order->changeStatus(OrderStatus::Shipped);
 
-        Mail::to($order->user)
-            ->queue(new OrderShippedMail($order));
+        Mail::to($order->user)->queue(
+            (new OrderShippedMail($order))->afterCommit()
+        );
     }
 }
