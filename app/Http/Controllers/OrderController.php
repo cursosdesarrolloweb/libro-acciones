@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Orders\CancelOrderAction;
 use App\Actions\Orders\PlaceOrderAction;
 use App\Actions\Orders\RefundOrderAction;
+use App\Actions\Orders\RepeatOrderAction;
 use App\Actions\Orders\ShipOrderAction;
 use App\Exceptions\ProductNotAvailableException;
 use App\Http\Requests\ShipOrderRequest;
@@ -73,5 +74,18 @@ class OrderController extends Controller
         return back()->with(
             'status', "Hemos devuelto el importe. Devolución {$refundId}."
         );
+    }
+
+    public function repeat(
+        Order $order, RepeatOrderAction $repeatOrder,
+    ): RedirectResponse {
+        try {
+            $newOrder = $repeatOrder($order);
+        } catch (ProductNotAvailableException $exception) {
+            return back()->withErrors($exception->getMessage());
+        }
+
+        return redirect()->route('orders.show', $newOrder)
+            ->with('status', 'Revisa los precios antes de pagar.');
     }
 }

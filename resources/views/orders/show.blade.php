@@ -28,6 +28,11 @@
         <p>Seguimiento: {{ $order->tracking_number }}</p>
     @endif
 
+    <form method="post" action="{{ route('orders.repeat', $order) }}">
+        @csrf
+        <button>Repetir pedido</button>
+    </form>
+
     @if ($order->canBeCancelled())
         <form method="post" action="{{ route('orders.cancel', $order) }}">
             @csrf

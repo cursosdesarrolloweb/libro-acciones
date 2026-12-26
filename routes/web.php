@@ -24,6 +24,7 @@ Route::controller(OrderController::class)->prefix('orders')->name('orders.')->gr
     Route::post('/{order}/cancel', 'cancel')->name('cancel');
     Route::post('/{order}/ship', 'ship')->name('ship');
     Route::post('/{order}/refund', 'refund')->name('refund');
+    Route::post('/{order}/repeat', 'repeat')->name('repeat');
 });
 
 Route::post(
