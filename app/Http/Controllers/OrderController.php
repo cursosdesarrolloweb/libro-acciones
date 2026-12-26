@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Orders\CancelOrderAction;
 use App\Actions\Orders\PlaceOrderAction;
 use App\Enums\OrderStatus;
 use App\Http\Requests\ShipOrderRequest;
@@ -51,11 +52,12 @@ class OrderController extends Controller
             ->with('status', 'Hemos recibido tu pedido.');
     }
 
-    public function cancel(Order $order): RedirectResponse
-    {
+    public function cancel(
+        Order $order, CancelOrderAction $cancelOrder,
+    ): RedirectResponse {
         abort_unless($order->canBeCancelled(), 403);
 
-        $order->changeStatus(OrderStatus::Cancelled);
+        $cancelOrder($order);
 
         return back()->with('status', 'Hemos cancelado el pedido.');
     }
