@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class PlaceOrderAction
 {
@@ -44,10 +45,19 @@ class PlaceOrderAction
             return $order;
         });
 
-        Mail::to($user)->queue(
-            (new OrderPlacedMail($order))->afterCommit()
-        );
-        GenerateInvoice::dispatch($order)->afterCommit();
+        try {
+            Mail::to($user)->queue(
+                (new OrderPlacedMail($order))->afterCommit()
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            GenerateInvoice::dispatch($order)->afterCommit();
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         return $order;
     }
