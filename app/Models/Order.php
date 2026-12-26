@@ -32,6 +32,11 @@ class Order extends Base\Order
         ], true);
     }
 
+    public function canBeShipped(): bool
+    {
+        return $this->status === OrderStatus::Paid;
+    }
+
     public function changeStatus(OrderStatus $status): void
     {
         $this->status = $status;

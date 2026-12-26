@@ -55,8 +55,6 @@ class OrderController extends Controller
     public function cancel(
         Order $order, CancelOrderAction $cancelOrder,
     ): RedirectResponse {
-        abort_unless($order->canBeCancelled(), 403);
-
         $cancelOrder($order);
 
         return back()->with('status', 'Hemos cancelado el pedido.');
