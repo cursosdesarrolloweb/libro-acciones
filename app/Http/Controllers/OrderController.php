@@ -4,14 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Actions\Orders\CancelOrderAction;
 use App\Actions\Orders\PlaceOrderAction;
-use App\Enums\OrderStatus;
+use App\Actions\Orders\RefundOrderAction;
+use App\Actions\Orders\ShipOrderAction;
 use App\Http\Requests\ShipOrderRequest;
-use App\Mail\OrderShippedMail;
 use App\Models\Order;
-use App\Services\PaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -62,23 +60,23 @@ class OrderController extends Controller
         return back()->with('status', 'Hemos cancelado el pedido.');
     }
 
-    public function ship(ShipOrderRequest $request, Order $order): RedirectResponse
-    {
-        $order->fill([
-            'tracking_number' => $request->validated('tracking_number'),
-            'shipped_at' => now(),
-        ]);
-        $order->changeStatus(OrderStatus::Shipped);
-
-        Mail::to($order->user)->queue(new OrderShippedMail($order));
+    public function ship(
+        ShipOrderRequest $request,
+        Order $order,
+        ShipOrderAction $shipOrder,
+    ): RedirectResponse {
+        $shipOrder($order, $request->validated('tracking_number'));
 
         return back()->with('status', 'Hemos enviado el pedido.');
     }
 
-    public function refund(Order $order, PaymentGateway $payments): RedirectResponse
-    {
-        $refundId = $payments->refund($order->id, $order->total);
+    public function refund(
+        Order $order, RefundOrderAction $refundOrder,
+    ): RedirectResponse {
+        $refundId = $refundOrder($order);
 
-        return back()->with('status', "Hemos devuelto el importe. Devolución {$refundId}.");
+        return back()->with(
+            'status', "Hemos devuelto el importe. Devolución {$refundId}."
+        );
     }
 }
