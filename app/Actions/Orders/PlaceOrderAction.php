@@ -3,6 +3,7 @@
 namespace App\Actions\Orders;
 
 use App\Enums\OrderStatus;
+use App\Events\OrderPlaced;
 use App\Exceptions\ProductNotAvailableException;
 use App\Jobs\GenerateInvoice;
 use App\Mail\OrderPlacedMail;
@@ -55,6 +56,12 @@ class PlaceOrderAction
 
         try {
             GenerateInvoice::dispatch($order)->afterCommit();
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        try {
+            OrderPlaced::dispatch($order);
         } catch (Throwable $exception) {
             report($exception);
         }
