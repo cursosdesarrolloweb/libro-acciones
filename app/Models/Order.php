@@ -24,6 +24,11 @@ class Order extends Base\Order
         return $this->hasOne(Invoice::class);
     }
 
+    public function refund(): HasOne
+    {
+        return $this->hasOne(Refund::class);
+    }
+
     public function canBeCancelled(): bool
     {
         return in_array($this->status, [
@@ -35,6 +40,14 @@ class Order extends Base\Order
     public function canBeShipped(): bool
     {
         return $this->status === OrderStatus::Paid;
+    }
+
+    public function canBeRefunded(): bool
+    {
+        return in_array($this->status, [
+            OrderStatus::Paid,
+            OrderStatus::Shipped,
+        ], true);
     }
 
     public function changeStatus(OrderStatus $status): void

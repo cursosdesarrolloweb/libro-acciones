@@ -11,6 +11,7 @@ use App\Exceptions\ProductNotAvailableException;
 use App\Http\Requests\ShipOrderRequest;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Order;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -69,11 +70,17 @@ class OrderController extends Controller
     public function refund(
         Order $order, RefundOrderAction $refundOrder,
     ): RedirectResponse {
-        $refundId = $refundOrder($order);
+        try {
+            $refundOrder($order);
+        } catch (HttpClientException $exception) {
+            report($exception);
 
-        return back()->with(
-            'status', "Hemos devuelto el importe. Devolución {$refundId}."
-        );
+            return back()->withErrors(
+                'No hemos podido completar la devolución.'
+            );
+        }
+
+        return back()->with('status', 'Hemos devuelto el importe.');
     }
 
     public function repeat(

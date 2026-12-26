@@ -24,6 +24,9 @@
             <button>Generar la factura</button>
         </form>
     @endif
+    @if ($order->refund)
+        <p>Devolución: {{ $order->refund->status->label() }}</p>
+    @endif
     @if ($order->tracking_number)
         <p>Seguimiento: {{ $order->tracking_number }}</p>
     @endif
