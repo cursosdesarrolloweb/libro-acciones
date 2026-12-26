@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Products\CreateProductAction;
+use App\Actions\Products\UpdateProductAction;
 use App\Http\Requests\ProductRequest;
-use App\Mail\ProductCreatedMail;
 use App\Models\Category;
 use App\Models\Product;
-use App\Services\ImageStorage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -37,38 +36,22 @@ class ProductController extends Controller
     }
 
     public function store(
-        ProductRequest $request, ImageStorage $images,
+        ProductRequest $request, CreateProductAction $createProduct,
     ): RedirectResponse {
-        $product = Product::create($request->safe(['name', 'price']));
-
-        $product->categories()->sync($request->validated('categories', []));
-
-        if ($request->hasFile('image')) {
-            $product->update([
-                'image' => $images->store($request->file('image'), 'products'),
-            ]);
-        }
-
-        Mail::to('almacen@example.com')->send(new ProductCreatedMail($product));
+        $createProduct($request->validated(), $request->file('image'));
 
         return redirect()->route('products.index')
             ->with('status', 'Hemos creado el producto.');
     }
 
     public function update(
-        ProductRequest $request, Product $product, ImageStorage $images,
+        ProductRequest $request,
+        Product $product,
+        UpdateProductAction $updateProduct,
     ): RedirectResponse {
-        $product->update($request->safe(['name', 'price']));
-
-        $product->categories()->sync($request->validated('categories', []));
-
-        if ($request->hasFile('image')) {
-            $images->delete($product->image);
-
-            $product->update([
-                'image' => $images->store($request->file('image'), 'products'),
-            ]);
-        }
+        $updateProduct(
+            $product, $request->validated(), $request->file('image'),
+        );
 
         return redirect()->route('products.index')
             ->with('status', 'Hemos guardado los cambios.');
