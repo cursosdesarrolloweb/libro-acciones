@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Models\Invoice;
+use App\Actions\Invoices\GenerateInvoiceAction;
 use App\Models\Order;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -13,12 +13,9 @@ class GenerateInvoice implements ShouldQueue
 
     public function __construct(public Order $order) {}
 
-    public function handle(): void
-    {
-        Invoice::create([
-            'order_id' => $this->order->id,
-            'number' => sprintf('F-%06d', $this->order->id),
-            'total' => $this->order->total,
-        ]);
+    public function handle(
+        GenerateInvoiceAction $generateInvoice,
+    ): void {
+        $generateInvoice($this->order);
     }
 }

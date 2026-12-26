@@ -17,6 +17,13 @@
     <p>Total: {{ Money::format($order->total) }}</p>
     <p>Dirección: {{ implode(', ', $order->shipping_address) }}</p>
     <p>Factura: {{ $order->invoice?->number ?? 'sin generar' }}</p>
+    @if (! $order->invoice)
+        <form method="post"
+            action="{{ route('invoices.store', $order) }}">
+            @csrf
+            <button>Generar la factura</button>
+        </form>
+    @endif
     @if ($order->tracking_number)
         <p>Seguimiento: {{ $order->tracking_number }}</p>
     @endif

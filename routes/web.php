@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
@@ -24,3 +25,7 @@ Route::controller(OrderController::class)->prefix('orders')->name('orders.')->gr
     Route::post('/{order}/ship', 'ship')->name('ship');
     Route::post('/{order}/refund', 'refund')->name('refund');
 });
+
+Route::post(
+    '/orders/{order}/invoice', [InvoiceController::class, 'store'],
+)->name('invoices.store');
