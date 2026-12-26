@@ -42,7 +42,9 @@ class OrderController extends Controller
             'shipping_address.zip' => 'required|string|max:10',
         ]);
 
-        $order = $placeOrder($request->user(), $data);
+        $order = $placeOrder(
+            $request->user(), $data['items'], $data['shipping_address'],
+        );
 
         $request->session()->forget('cart');
 

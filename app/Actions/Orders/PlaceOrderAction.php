@@ -12,21 +12,28 @@ use Illuminate\Support\Facades\Mail;
 
 class PlaceOrderAction
 {
-    public function __invoke(User $user, array $data): Order
-    {
+    /**
+     * @param  list<array{product_id: int, quantity: int}>  $items
+     * @param  array{
+     *     street: string, city: string, zip: string
+     * }  $shippingAddress
+     */
+    public function __invoke(
+        User $user, array $items, array $shippingAddress,
+    ): Order {
         $products = Product::findOrFail(
-            array_column($data['items'], 'product_id')
+            array_column($items, 'product_id')
         );
 
         $order = $user->orders()->make([
             'total' => 0,
-            'shipping_address' => $data['shipping_address'],
+            'shipping_address' => $shippingAddress,
         ]);
         $order->changeStatus(OrderStatus::Pending);
 
         $total = 0;
 
-        foreach ($data['items'] as $item) {
+        foreach ($items as $item) {
             $product = $products->find($item['product_id']);
 
             $order->items()->create([
