@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Orders\PlaceOrderAction;
 use App\Enums\OrderStatus;
 use App\Http\Requests\ShipOrderRequest;
-use App\Jobs\GenerateInvoice;
-use App\Mail\OrderPlacedMail;
 use App\Mail\OrderShippedMail;
 use App\Models\Order;
-use App\Models\Product;
 use App\Services\PaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,8 +26,9 @@ class OrderController extends Controller
         return view('orders.show', ['order' => $order]);
     }
 
-    public function store(Request $request): RedirectResponse
-    {
+    public function store(
+        Request $request, PlaceOrderAction $placeOrder,
+    ): RedirectResponse {
         $data = $request->validate([
             'items' => 'required|array',
             'items.*.product_id' => [
@@ -44,39 +43,7 @@ class OrderController extends Controller
             'shipping_address.zip' => 'required|string|max:10',
         ]);
 
-        $products = Product::findOrFail(
-            array_column($data['items'], 'product_id')
-        );
-
-        $order = $request->user()->orders()->make([
-            'total' => 0,
-            'shipping_address' => $data['shipping_address'],
-        ]);
-        $order->changeStatus(OrderStatus::Pending);
-
-        $total = 0;
-
-        foreach ($data['items'] as $item) {
-            $product = $products->find($item['product_id']);
-
-            $order->items()->create([
-                'product_id' => $product->id,
-                'product_name' => $product->name,
-                'quantity' => $item['quantity'],
-                'unit_price' => $product->price,
-            ]);
-
-            $total += $product->price * $item['quantity'];
-        }
-
-        if ($total < 5000) {
-            $total += 499;
-        }
-
-        $order->update(['total' => $total]);
-
-        Mail::to($request->user())->send(new OrderPlacedMail($order));
-        GenerateInvoice::dispatch($order);
+        $order = $placeOrder($request->user(), $data);
 
         $request->session()->forget('cart');
 
